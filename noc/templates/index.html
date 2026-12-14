@@ -1,0 +1,209 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Monitoring System</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+        <div>
+            <h1>Network Operations Monitoring Dashboard</h1>
+            <p class="notice">
+                Network performance and incident monitoring
+            </p>
+        </div>
+
+        <a href="{{ url_for('run') }}" class="run-btn">
+            Run / Refresh Pipeline
+        </a>
+    </header>
+
+    <!-- KPI SUMMARY -->
+
+    <div class="kpi-grid">
+
+        <div class="card">
+            <h3>Clean KPI Rows</h3>
+            <div class="value">
+                {{ "{:,}".format(summary.get("rows", 0)) }}
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Cells Monitored</h3>
+            <div class="value">
+                {{ "{:,}".format(summary.get("cells", 0)) }}
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Total Traffic (GB)</h3>
+            <div class="value">
+                {{ "{:,.2f}".format(summary.get("traffic", 0)) }}
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Mean Valid PRB</h3>
+            <div class="value">
+                {{ "{:.2f}".format(summary.get("prb", 0)) }}%
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DETECTED SITE INCIDENTS -->
+
+    <div class="panel">
+
+        <h2>Detected Site Incidents</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Site</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Intervals</th>
+                        <th>Cells</th>
+                        <th>Type</th>
+                        <th>Maintenance Tickets</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for incident in incidents %}
+                    <tr>
+                        <td>{{ incident.get("site_id", "-") }}</td>
+                        <td>{{ incident.get("start", "-") }}</td>
+                        <td>{{ incident.get("end", "-") }}</td>
+                        <td>{{ incident.get("intervals", "-") }}</td>
+                        <td>{{ incident.get("cells", "-") }}</td>
+                        <td>{{ incident.get("classification", "-") }}</td>
+                        <td>{{ incident.get("maintenance_tickets", "-") }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7">No incidents found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </div>
+    </div>
+
+    <!-- SLEEPING CELL SUSPECTS -->
+
+    <div class="panel">
+
+        <h2>Sleeping-cell suspects and evidence</h2>
+
+        <p class="notice">
+            Heuristic candidates: available cell, zero RRC connections
+            and zero traffic delta for consecutive intervals.
+        </p>
+
+        <div class="table-wrapper">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cell</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Intervals</th>
+                        <th>Evidence</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for suspect in suspects %}
+                    <tr>
+                        <td>{{ suspect.get("cell_id", "-") }}</td>
+                        <td>{{ suspect.get("start", "-") }}</td>
+                        <td>{{ suspect.get("end", "-") }}</td>
+                        <td>{{ suspect.get("intervals", "-") }}</td>
+                        <td>{{ suspect.get("evidence", "-") }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5">No sleeping-cell suspects found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </div>
+    </div>
+
+    <!-- PRB UTILIZATION HEATMAP -->
+
+    <div class="panel">
+
+        <h2>All-cell-over-time PRB Heatmap</h2>
+
+        <p class="notice">
+            Green: Low | Yellow: Medium | Red: High | Grey: Missing
+        </p>
+
+        <div class="heatmap-wrapper">
+
+            <table class="heatmap">
+
+                <thead>
+                    <tr>
+                        <th>Cell ID</th>
+
+                        {% for time in heatmap.times %}
+                        <th>{{ time }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for row in heatmap.rows %}
+                    <tr>
+                        <td>{{ row["cell"] }}</td>
+
+                        {% for v in row["values"] %}
+
+                            {% if v is none %}
+                                <td class="missing">-</td>
+
+                            {% elif v < 30 %}
+                                <td class="low">{{ v }}</td>
+
+                            {% elif v < 70 %}
+                                <td class="medium">{{ v }}</td>
+
+                            {% else %}
+                                <td class="high">{{ v }}</td>
+                            {% endif %}
+
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>
